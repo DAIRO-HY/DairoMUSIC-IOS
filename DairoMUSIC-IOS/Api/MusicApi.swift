@@ -54,6 +54,16 @@ enum MusicApi {
         return ApiHttp<EmptyModel>(ApiConst.MUSIC_COMPLAINT,method: "POST",parameter: ["id":id,"content":content])
     }
 
+    /// 修改自己上传的歌曲是否公开
+    static func visibility(id: Int64,isPublic: Bool) -> ApiHttp<EmptyModel>{
+        return ApiHttp<EmptyModel>(ApiConst.MUSIC_UPLOAD_VISIBILITY,method: "POST",parameter: ["id":id,"isPublic":isPublic])
+    }
+
+    /// 删除自己上传的歌曲
+    static func deleteUpload(id: Int64) -> ApiHttp<EmptyModel>{
+        return ApiHttp<EmptyModel>(ApiConst.MUSIC_UPLOAD_DELETE,method: "POST",parameter: ["id":id])
+    }
+
     /// 投诉理由的选项
     static func complaintSamples() -> ApiHttp<[String]>{
         return ApiHttp<[String]>(ApiConst.MUSIC_COMPLAINT_SAMPLES,method: "GET")

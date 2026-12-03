@@ -112,7 +112,7 @@ struct AccountListPage: View {
         }
         SettingStore.switchAccount(account, success:{
             Toast.show("登录成功")
-            DiscoverPage().relaunch()
+            HomePage().relaunch()
         })
     }
 }

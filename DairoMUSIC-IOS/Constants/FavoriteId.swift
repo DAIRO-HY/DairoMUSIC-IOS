@@ -16,4 +16,7 @@ enum FavoriteId {
 
     /// 来自最近播放
     static let RECENT: Int64 = -2
+
+    /// 来自本地音乐
+    static let LOCAL: Int64 = -3
 }

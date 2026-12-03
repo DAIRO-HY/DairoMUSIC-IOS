@@ -2,25 +2,27 @@
 
 [DairoMUSIC](https://github.com/DAIRO-HY/DairoMUSIC) 的 iOS 客户端。
 
-DairoMUSIC 是一个可以自己部署的音乐服务器，这个 App 本身不提供任何歌曲，需要连接你自己（或者朋友）部署的 DairoMUSIC 服务器才能使用。服务器的部署方法请看 [DairoMUSIC](https://github.com/DAIRO-HY/DairoMUSIC)。
+DairoMUSIC 是一个可以自己部署的音乐服务器，这个 App 本身不提供任何歌曲。不连接服务器时可以播放手机里的本地音乐，其他功能需要连接你自己（或者朋友）部署的 DairoMUSIC 服务器。服务器的部署方法请看 [DairoMUSIC](https://github.com/DAIRO-HY/DairoMUSIC)。
 
 ## 截图
 
-| 发现 | 播放 | 歌单 | 音乐（黑暗模式） |
+| 本地音乐 | 播放 | 歌单 | 音乐 |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/discover.jpg" width="200"> | <img src="docs/screenshots/playing.jpg" width="200"> | <img src="docs/screenshots/playlist.jpg" width="200"> | <img src="docs/screenshots/music.jpg" width="200"> |
+| <img src="docs/screenshots/local.jpg" width="200"> | <img src="docs/screenshots/playing.jpg" width="200"> | <img src="docs/screenshots/playlist.jpg" width="200"> | <img src="docs/screenshots/music.jpg" width="200"> |
 
-截图中的歌曲是 [Musopen](https://musopen.org/) 的公有领域古典音乐录音，封面和轮播图是程序生成的图案。
+截图中的歌曲和封面都是程序生成的。
 
 ## 功能
 
-- **发现**：服务器后台配置的轮播图和推荐歌单
+- **本地音乐**：从“文件”导入歌曲，不用登录也能播放
+- **同步**：本地歌曲添加到歌单时可以上传到服务器，选择仅自己可见或公开，随时可以修改、从服务器删除
+- **发现**：服务器后台配置的轮播图和推荐歌单，没有内容时不显示
 - **搜索**：搜索服务器的曲库；服务器开启了采集服务时，也可以搜索采集平台的歌曲，播放时自动采集到曲库
 - **歌单**：创建、编辑歌单（名称、简介、封面），我喜欢，最近播放
 - **播放**：后台播放、锁屏和控制中心控制、列表循环、单曲循环、随机播放、定时停止播放、歌词
 - **视频**：歌曲有视频（MV）时可以切换到视频播放，支持原画和流畅两种清晰度、全屏横屏播放
 - **缓存和离线**：歌曲边播边缓存，没有网络时自动进入离线模式，只播放已经缓存的歌曲
-- **下载**：下载歌曲和视频，可以选择音质，视频可以保存到相册（服务器后台可以关闭）
+- **离线缓存**：离线缓存歌曲和视频，可以选择音质，视频可以保存到相册（服务器后台可以关闭）
 - **音质**：标准（128K）、超高品质（320K）、无损
 - **账号**：邮箱或用户名登录、邮箱注册、免注册使用（之后可以绑定邮箱），可以同时登录多个服务器、多个账号并随时切换
 - **其他**：歌曲纠错、投诉，意见反馈，VIP兑换（服务器后台开启时），明亮/黑暗主题

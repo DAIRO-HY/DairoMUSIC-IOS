@@ -20,6 +20,9 @@ struct HomeTabView: View {
 
     ///当前选中的页面标记
     private let pageTag: TabPage
+    /// 发现页没有内容时不显示
+    @ObservedObject private var discover = DiscoverStore.shared
+
     init(_ pageTag: TabPage) {
         self.pageTag = pageTag
     }
@@ -28,8 +31,10 @@ struct HomeTabView: View {
         VStack(spacing: 6){
             MiniPlayerBar()
             HStack{
-                self.tabBtn("发现", "safari.fill", isSelected: self.pageTag == .DISCOVER_PAGE){
-                    DiscoverPage().relaunch()
+                if self.discover.isVisible{
+                    self.tabBtn("发现", "safari.fill", isSelected: self.pageTag == .DISCOVER_PAGE){
+                        HomePage().relaunch()
+                    }
                 }
                 self.tabBtn("音乐", "music.note.list", isSelected: self.pageTag == .FAVORITE_PAGE){
                     FavoritePage().relaunch()

@@ -6,15 +6,10 @@
 //
 
 import SwiftUI
+import Combine
 import DairoUI_IOS
 
 class DiscoverViewModel: ObservableObject {
-
-    /// 轮播的本地缓存名
-    private static let KEY_SWIPER = "discover_swiper"
-
-    /// 推荐歌单的本地缓存名
-    private static let KEY_USEFUL = "discover_useful"
 
     /// 轮播
     @Published var swiperList = [SwiperModel]()
@@ -28,8 +23,8 @@ class DiscoverViewModel: ObservableObject {
     init() {
 
         //先显示本地缓存,再从服务器更新
-        self.swiperList = SettingStore.accountObjectName(DiscoverViewModel.KEY_SWIPER).flatMap{ LocalObjectUtil.read([SwiperModel].self, $0) } ?? []
-        self.usefulList = SettingStore.accountObjectName(DiscoverViewModel.KEY_USEFUL).flatMap{ LocalObjectUtil.read([UsefulModel].self, $0) } ?? []
+        DiscoverStore.shared.$swiperList.map{ $0 ?? [] }.assign(to: &self.$swiperList)
+        DiscoverStore.shared.$usefulList.map{ $0 ?? [] }.assign(to: &self.$usefulList)
         self.loadData()
 
         //进入首页时在后台刷新我的歌单,其他页面用到时已经是最新的
@@ -42,18 +37,7 @@ class DiscoverViewModel: ObservableObject {
 
         //登录、切换账号之后进入首页时刷新服务器配置
         ServerConfig.shared.load()
-        HomeApi.swiper().hide().send{
-            self.swiperList = $0
-            if let name = SettingStore.accountObjectName(DiscoverViewModel.KEY_SWIPER){
-                _ = LocalObjectUtil.write($0, name)
-            }
-        }
-        HomeApi.useful().hide().send{
-            self.usefulList = $0
-            if let name = SettingStore.accountObjectName(DiscoverViewModel.KEY_USEFUL){
-                _ = LocalObjectUtil.write($0, name)
-            }
-        }
+        DiscoverStore.shared.load()
     }
 
     /// 自动滚动到下一张轮播

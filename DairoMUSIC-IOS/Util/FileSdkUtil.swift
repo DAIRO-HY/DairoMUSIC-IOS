@@ -80,6 +80,11 @@ enum FileSdkUtil {
      - Parameter url: 图片的下载地址
      */
     static func imageData(_ url: String) async -> Data? {
+        if let path = LocalMusicStore.logoPath(url){//本地歌曲的封面
+            return await Task.detached{
+                return FileManager.default.contents(atPath: path)
+            }.value
+        }
         for _ in 0 ..< 2{
             if let data = await FileSdkUtil.imageDataOnce(url){
                 return data

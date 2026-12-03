@@ -86,7 +86,7 @@ class LoginViewModel: ObservableObject {
         SettingStore.login(domain: self.domain, editIndex: self.editAccountIndex, request: {
             UserApi.login(account: account, pwd: pwd)
         }, success: {
-            DiscoverPage().relaunch()
+            HomePage().relaunch()
         })
     }
 
@@ -95,7 +95,7 @@ class LoginViewModel: ObservableObject {
         SettingStore.login(domain: self.domain, editIndex: self.editAccountIndex, request: {
             UserApi.tempLogin()
         }, success: {
-            DiscoverPage().relaunch()
+            HomePage().relaunch()
         })
     }
 }

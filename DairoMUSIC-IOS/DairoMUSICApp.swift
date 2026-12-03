@@ -33,13 +33,23 @@ struct DairoMUSICApp: App {
 
         //提交上次没有提交成功的播放记录,网络恢复时再提交
         PlayCountUtil.start()
+
+        //继续上传没有上传完的本地歌曲,网络恢复时也继续
+        Task{ @MainActor in
+            LocalSyncUtil.start()
+        }
+        NotificationCenter.default.addObserver(forName: NetworkMonitor.AVAILABLE, object: nil, queue: .main){ _ in
+            Task{ @MainActor in
+                LocalSyncUtil.start()
+            }
+        }
     }
 
     var body: some Scene {
         WindowGroup {
             RootView{
                 if SettingStore.isLogin{
-                    DiscoverPage()
+                    HomePage()
                 }else{
                     ServerPage()
                 }

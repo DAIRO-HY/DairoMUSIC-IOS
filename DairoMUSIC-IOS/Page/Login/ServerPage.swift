@@ -45,6 +45,9 @@ struct ServerPage: View {
                                 Text("选择账号")
                             }
                             Spacer()
+                            NavigationLink(destination: LocalMusicPage()){
+                                Text("播放本地音乐")
+                            }
                         }
                         .font(.subheadline)
                         .foregroundColor(.secondary)

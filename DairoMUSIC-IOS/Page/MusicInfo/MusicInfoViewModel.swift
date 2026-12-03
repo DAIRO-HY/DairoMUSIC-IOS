@@ -55,7 +55,7 @@ class MusicInfoViewModel: ObservableObject {
     }
 
     init(_ music: MusicModel, favoriteId: Int64?) {
-        self.music = music
+        self.music = MusicStore.latestState(music)
         self.favorite = favoriteId.flatMap{ FavoriteStore.byId($0) }
         self.updateLike()
         self.updateDownload()
@@ -63,7 +63,7 @@ class MusicInfoViewModel: ObservableObject {
 
     /// 信任会员获取歌曲详情:审核状态,纠错之后的歌名、歌手、专辑
     func loadDetail(){
-        guard self.isFriend, self.music.id != 0 else{
+        guard self.isFriend, self.music.id > 0 else{
             return
         }
         let musicId = self.music.id
@@ -76,6 +76,34 @@ class MusicInfoViewModel: ObservableObject {
             self.music.artist = detail.artist
             self.music.album = detail.album
         }
+    }
+
+    /// 修改自己上传的歌曲是否公开
+    func onVisibilityClick(_ isPublic: Bool){
+        MusicApi.visibility(id: self.music.id, isPublic: isPublic).send{ [weak self] in
+            self?.music.isPublic = isPublic
+            MusicStore.loadInBackground()
+            Toast.show(isPublic ? "已公开" : "已改为仅自己可见")
+        }
+    }
+
+    /// 从服务器删除自己上传的歌曲
+    func onDeleteUploadClick(success: @escaping () -> Void){
+        MusicApi.deleteUpload(id: self.music.id).send{
+            FavoriteStore.loadInBackground()
+            MusicStore.loadInBackground()
+            Toast.show("已删除")
+            success()
+        }
+    }
+
+    /// 同步已经在歌单里的本地歌曲
+    @MainActor
+    func onSyncClick(){
+        guard let favorite = self.favorite else{
+            return
+        }
+        LocalSyncUtil.sync(self.music, favoriteId: favorite.id)
     }
 
     /// 修改审核状态

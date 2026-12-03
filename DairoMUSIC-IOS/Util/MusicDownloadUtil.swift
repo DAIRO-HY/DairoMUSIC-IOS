@@ -105,7 +105,7 @@ enum MusicDownloadUtil {
             return
         }
         var count = 0
-        for music in musicList where music.id != 0{
+        for music in musicList where music.id > 0{
             guard let file = music.file(bitRate: quality.bitRate), let source = FileSource.music(music, file: file) else{
                 continue
             }

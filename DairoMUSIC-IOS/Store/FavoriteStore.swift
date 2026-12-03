@@ -58,9 +58,17 @@ enum FavoriteStore {
         FavoriteStore.mList = nil
     }
 
-    /// 添加歌曲到歌单,采集平台的歌曲先加入曲库
+    /// 添加歌曲到歌单,采集平台的歌曲先加入曲库,本地歌曲询问是否同步到服务器
     /// - Parameter success: 成功回调,参数是歌曲ID
     static func addMusic(_ music: MusicModel, favoriteId: Int64, success: @escaping (_ musicId: Int64) -> Void = { _ in }) {
+        if music.isLocal{
+            Task{ @MainActor in
+                LocalSyncUtil.add([music], favoriteId: favoriteId){
+                    success(music.id)
+                }
+            }
+            return
+        }
         MusicStore.ensureId(music){ musicId in
             FavoriteApi.addMusic(favoriteId: favoriteId, musicId: musicId).send{
                 FavoriteStore.loadInBackground()
@@ -72,6 +80,11 @@ enum FavoriteStore {
 
     /// 从歌单删除歌曲
     static func removeMusic(musicId: Int64, favoriteId: Int64, success: @escaping () -> Void = {}) {
+        if musicId < 0{//本地歌曲
+            LocalMusicStore.removeFavorites{ $0.localId == musicId && $0.favoriteId == favoriteId }
+            success()
+            return
+        }
         FavoriteApi.removeMusic(favoriteId: favoriteId, musicId: musicId).send{
             FavoriteStore.loadInBackground()
             MusicStore.loadInBackground()

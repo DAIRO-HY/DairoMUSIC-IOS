@@ -44,7 +44,7 @@ class LrcViewModel: ObservableObject {
         self.musicId = music?.id
         self.request?.cancel()
         self.lines = []
-        guard let music, music.id != 0 else{
+        guard let music, music.id > 0 else{
             self.tip = "暂无歌词"
             return
         }

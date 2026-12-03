@@ -302,7 +302,8 @@ class ApiHttp<T: Codable> : ApiHttpBase{
     private func convert(_ data: Data) -> T?{
         switch(T.self){
         case is String.Type:
-            return String(data: data, encoding: .utf8) as? T
+            //服务器可能返回JSON格式的字符串(带引号),也可能直接返回文字
+            return ((try? JSONDecoder().decode(String.self, from: data)) ?? String(data: data, encoding: .utf8)) as? T
         case is Bool.Type:
             return (String(data: data, encoding: .utf8)?.lowercased() == "true") as? T
         case is EmptyModel.Type:

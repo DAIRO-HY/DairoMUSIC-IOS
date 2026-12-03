@@ -20,13 +20,16 @@ class FavoriteViewModel: ObservableObject {
     /// 最近播放的歌曲数
     @Published var recentCount = 0
 
+    /// 本地音乐的歌曲数
+    @Published var localCount = 0
+
     /// 新建歌单的名字
     @Published var createName = ""
 
     private var cancellables = Set<AnyCancellable>()
 
     init() {
-        NotificationCenter.default.publisher(for: EventName.FAVORITE_CHANGE).sink{ [weak self] _ in
+        NotificationCenter.default.publisher(for: EventName.FAVORITE_CHANGE).merge(with: NotificationCenter.default.publisher(for: EventName.MUSIC_CHANGE)).sink{ [weak self] _ in
             self?.loadData()
         }.store(in: &self.cancellables)
         NotificationCenter.default.publisher(for: EventName.RECENT_CHANGE).sink{ [weak self] _ in
@@ -37,11 +40,22 @@ class FavoriteViewModel: ObservableObject {
 
         //先显示本地缓存,再从服务器更新
         FavoriteStore.loadInBackground()
+        MusicStore.loadInBackground()
+
+        //发现页隐藏时不会打开,在这里刷新服务器配置和发现页的内容
+        ServerConfig.shared.load()
+        DiscoverStore.shared.load()
     }
 
     /// 加载本地的歌单
     private func loadData(){
-        let list = FavoriteStore.list
+        self.localCount = LocalMusicStore.list.count
+        var list = FavoriteStore.list
+
+        //加上只在本机的歌曲
+        for i in list.indices{
+            list[i].musicCount += LocalMusicStore.musics(favoriteId: list[i].id).count
+        }
         self.likeFavorite = list.first{ $0.isLike }
         self.userFavorites = list.filter{ !$0.isLike }
     }
@@ -63,6 +77,7 @@ class FavoriteViewModel: ObservableObject {
     func onDeleteClick(_ favorite: FavoriteModel){
         FavoriteApi.delete(id: favorite.id).send{
             Toast.show("删除成功")
+            LocalMusicStore.removeFavorites{ $0.favoriteId == favorite.id }
             FavoriteStore.loadInBackground()
             MusicStore.loadInBackground()
         }

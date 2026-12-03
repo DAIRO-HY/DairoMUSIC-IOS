@@ -42,6 +42,15 @@ struct MusicItemView: View {
                             .padding(.horizontal, 3)
                             .overlay(RoundedRectangle(cornerRadius: 3).stroke(Color.secondary, lineWidth: 0.5))
                     }
+                    if self.music.isLocal{
+                        Text(LocalMusicStore.stateText(self.music)).font(.caption2)
+                            .padding(.horizontal, 3)
+                            .overlay(RoundedRectangle(cornerRadius: 3).stroke(Color.secondary, lineWidth: 0.5))
+                    } else if self.music.isUnavailable == true || (self.music.isMine == true && self.music.isPublic == false){
+                        Text(self.music.isUnavailable == true ? "未公开" : "仅自己").font(.caption2)
+                            .padding(.horizontal, 3)
+                            .overlay(RoundedRectangle(cornerRadius: 3).stroke(Color.secondary, lineWidth: 0.5))
+                    }
                     if (self.music.maxBitRate ?? 0) >= SettingStore.BIT_RATE_LOSSLESS{
                         Text("SQ").font(.caption2).foregroundColor(.theme)
                             .padding(.horizontal, 3)

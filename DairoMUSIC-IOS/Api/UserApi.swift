@@ -59,9 +59,9 @@ enum UserApi {
         return ApiHttp<EmptyModel>(ApiConst.USER_MODIFY_PWD,method: "POST",parameter: ["oldPwd":oldPwd,"pwd":pwd])
     }
 
-    /// 注销账号
-    static func unregister(pwd: String) -> ApiHttp<EmptyModel>{
-        return ApiHttp<EmptyModel>(ApiConst.USER_UNREGISTER,method: "POST",parameter: ["pwd":pwd])
+    /// 注销账号,临时会员没有密码,不用传
+    static func unregister(pwd: String?) -> ApiHttp<EmptyModel>{
+        return ApiHttp<EmptyModel>(ApiConst.USER_UNREGISTER,method: "POST",parameter: pwd.map{ ["pwd":$0] } ?? [:])
     }
 
     /// 退出登录

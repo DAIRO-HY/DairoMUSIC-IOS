@@ -1,6 +1,6 @@
 struct MusicModel: Codable, Hashable {
 
-    /// 歌曲ID,采集平台的搜索结果为0
+    /// 歌曲ID,采集平台的搜索结果为0,本地歌曲为负数
     var id: Int64
 
     /// 歌名
@@ -35,6 +35,18 @@ struct MusicModel: Codable, Hashable {
 
     /// 审核状态 0:待审核 1:通过 2:拒绝(曲库里搜索不到),只有信任会员获取歌曲详情时才有
     var auditState: Int?
+
+    /// 是否自己上传的
+    var isMine: Bool?
+
+    /// 是否公开,false表示仅上传人自己可见
+    var isPublic: Bool?
+
+    /// 歌单里的歌曲被上传人改成了不公开,不能播放
+    var isUnavailable: Bool?
+
+    /// 本地歌曲的文件名,只有本地歌曲才有
+    var localFile: String?
 }
 
 struct MusicFileModel: Codable, Hashable {

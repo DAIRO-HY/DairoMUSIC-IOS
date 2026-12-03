@@ -15,7 +15,7 @@ struct ProfilePage: View {
     /// 显示图片选择器
     @State private var showImagePicker = false
 
-    /// 显示注销账号的密码输入框
+    /// 显示注销账号的确认框
     @State private var showUnregisterAlert = false
 
     var body: some View {
@@ -50,8 +50,8 @@ struct ProfilePage: View {
                 SettingGroup{
                     SettingButtonSingle("保存昵称",action: self.vm.onSaveNickClick)
                 }
-                if self.vm.user?.isTemp == false{
-                    SettingGroup(footer: self.vm.user?.email == nil ? "注销之后歌单都会删除" : "注销之后歌单都会删除,邮箱可以重新注册"){
+                if self.vm.user != nil{
+                    SettingGroup(footer: "注销之后歌单和仅自己可见的歌曲都会删除" + (self.vm.user?.email == nil ? "" : ",邮箱可以重新注册")){
                         SettingButtonSingle("注销账号"){
                             self.vm.unregisterPwd = ""
                             self.showUnregisterAlert = true
@@ -64,11 +64,14 @@ struct ProfilePage: View {
             SingleImagePicker(isPresented: self.$showImagePicker, onPick: self.vm.onAvatarPick)
         }
         .alert("注销账号", isPresented: self.$showUnregisterAlert){
-            SecureField("请输入密码", text: self.$vm.unregisterPwd)
+            //临时会员没有密码
+            if self.vm.user?.isTemp == false{
+                SecureField("请输入密码", text: self.$vm.unregisterPwd)
+            }
             Button("注销", role: .destructive, action: self.vm.onUnregisterClick)
             Button("取消", role: .cancel){}
         } message: {
-            Text("注销之后不能恢复,请输入密码确认")
+            Text(self.vm.unregisterMessage)
         }
     }
 }

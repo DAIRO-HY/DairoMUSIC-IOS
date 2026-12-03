@@ -19,6 +19,12 @@ class ProfileViewModel: ObservableObject {
     /// 注销账号时验证的密码
     @Published var unregisterPwd = ""
 
+    /// 注销账号的说明,VIP功能没有生效时不提VIP
+    var unregisterMessage: String {
+        let vip = ServerConfig.shared.vip?.enable == true ? "、VIP" : ""
+        return "你的歌单、仅自己可见的歌曲\(vip)都会失去,不能恢复。已经公开的歌曲会保留在服务器上,不想保留的请先删除"
+    }
+
     /// 保存昵称点击事件
     func onSaveNickClick(){
         let nick = self.nick.trim()
@@ -45,7 +51,7 @@ class ProfileViewModel: ObservableObject {
 
     /// 注销账号点击事件
     func onUnregisterClick(){
-        UserApi.unregister(pwd: self.unregisterPwd).send{
+        UserApi.unregister(pwd: self.user?.isTemp == true ? nil : self.unregisterPwd).send{
             Toast.show("账号已注销")
             let account = SettingStore.currentAccount
             SettingStore.logout()

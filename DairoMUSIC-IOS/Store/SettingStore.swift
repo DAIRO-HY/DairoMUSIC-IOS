@@ -322,6 +322,12 @@ enum SettingStore {
         FavoriteStore.clearMemory()
         MusicStore.clearMemory()
         PlayerManager.shared.restore()
+        DiscoverStore.shared.restore()
+
+        //继续上传新账号没有上传完的本地歌曲
+        Task{ @MainActor in
+            LocalSyncUtil.start()
+        }
 
         //提交新账号上次没有提交成功的播放记录
         PlayCountUtil.submit()
@@ -379,6 +385,9 @@ enum SettingStore {
         get{ UserDefaults.standard.bool(forKey: "PLAYING_GUIDE_SHOWN") }
         set{ UserDefaults.standard.set(newValue, forKey: "PLAYING_GUIDE_SHOWN") }
     }
+
+    /// 本地歌曲添加到歌单时的同步方式的设置名,页面上用AppStorage绑定,值是LocalSyncMode
+    static let KEY_LOCAL_SYNC_MODE = "LOCAL_SYNC_MODE"
 
     /// 音乐边播边缓存的设置名,页面上用AppStorage绑定
     static let KEY_MUSIC_CACHE = "MUSIC_CACHE"

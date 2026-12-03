@@ -10,6 +10,11 @@ extension MusicModel: Identifiable {}
 
 extension MusicModel {
 
+    /// 是否本地歌曲
+    var isLocal: Bool {
+        return self.id < 0
+    }
+
     /// 显示的歌名
     var nameText: String {
         return self.name ?? "未知歌曲"

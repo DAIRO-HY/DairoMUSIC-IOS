@@ -48,11 +48,29 @@ enum MusicStore {
 
     /// 获取我的歌单里的歌曲
     static func musics(favoriteId: Int64) -> [MusicModel] {
-        return MusicStore.userMusic.filter{ $0.favoriteId == favoriteId }
+        return LocalMusicStore.musics(favoriteId: favoriteId) + MusicStore.userMusic.filter{ $0.favoriteId == favoriteId }
+    }
+
+    /// 播放列表等地方保存的歌曲可能是旧的,公开状态以我的歌单里的为准
+    static func latestState(_ music: MusicModel) -> MusicModel {
+        guard music.id > 0, let latest = MusicStore.userMusic.first(where: { $0.id == music.id }) else{
+            return music
+        }
+        var music = music
+        music.isMine = latest.isMine
+        music.isPublic = latest.isPublic
+        music.isUnavailable = latest.isUnavailable
+        return music
     }
 
     /// 判断是否"我喜欢"的歌曲
     static func isLike(_ musicId: Int64) -> Bool {
+        if musicId < 0{//本地歌曲
+            guard let likeId = FavoriteStore.likeFavorite?.id else{
+                return false
+            }
+            return LocalMusicStore.favorite(localId: musicId, favoriteId: likeId) != nil
+        }
         if MusicStore.mLikeMusicIds == nil{
             let likeId = FavoriteStore.likeFavorite?.id
             MusicStore.mLikeMusicIds = Set(MusicStore.userMusic.filter{ $0.favoriteId == likeId }.map{ $0.id })
@@ -76,6 +94,10 @@ enum MusicStore {
     /// 添加或删除"我喜欢"
     /// - Parameter onAdded: 添加到"我喜欢"成功之后回调歌曲ID,采集平台的歌曲加入曲库之后才有ID
     static func toggleLike(_ music: MusicModel, onAdded: @escaping (_ musicId: Int64) -> Void = { _ in }) {
+        if !SettingStore.isLogin{//没有登录时只能播放本地音乐
+            Toast.show("请先登录")
+            return
+        }
         guard let like = FavoriteStore.likeFavorite else{
             FavoriteStore.loadInBackground()
             Toast.show("歌单还没有加载完成,请稍后再试")

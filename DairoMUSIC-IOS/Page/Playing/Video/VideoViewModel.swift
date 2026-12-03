@@ -238,6 +238,10 @@ class VideoViewModel: ObservableObject {
             self.tip = "没有正在播放的歌曲"
             return
         }
+        if music.isLocal || MusicStore.latestState(music).isUnavailable == true{
+            self.tip = music.isLocal ? "该歌曲没有视频" : "作者未公开该歌曲"
+            return
+        }
         if music.id == 0{
             self.loadCollect(music)
             return

@@ -49,9 +49,14 @@ struct FavoritePage: View {
                             }
                         }
                     }
-                    self.cardRow(isFirst: self.vm.likeFavorite == nil, isLast: true){
+                    self.cardRow(isFirst: self.vm.likeFavorite == nil, isLast: false){
                         NavigationLink(destination: MusicListPage(favoriteId: FavoriteId.RECENT, name: "最近播放")){
                             FavoriteItemView(name: "最近播放", icon: "clock.fill", iconColor: .theme, musicCount: self.vm.recentCount)
+                        }
+                    }
+                    self.cardRow(isFirst: false, isLast: true){
+                        NavigationLink(destination: LocalMusicPage()){
+                            FavoriteItemView(name: "本地音乐", icon: "folder.fill", iconColor: .theme, musicCount: self.vm.localCount)
                         }
                     }
                 }
@@ -123,6 +128,12 @@ struct FavoritePage: View {
             }
             .navigationTitle("音乐")
             .navigationBarTitleDisplayMode(.large)
+            .toolbar{
+                NavigationLink(destination: SearchPage()){
+                    Image(systemName: "magnifyingglass")
+                }
+                .accessibilityLabel("搜索")
+            }
             .alert("新建歌单", isPresented: self.$showCreateAlert){
                 TextField("请输入歌单名", text: self.$vm.createName)
                 Button("创建", action: self.vm.onCreateClick)

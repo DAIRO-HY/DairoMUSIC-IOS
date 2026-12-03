@@ -53,6 +53,9 @@ struct MinePage: View {
 
 
 
+    /// 本地歌曲添加到歌单时的同步方式
+    @AppStorage(SettingStore.KEY_LOCAL_SYNC_MODE) private var localSyncMode = LocalSyncMode.ask.rawValue
+
     /// 定时停止播放
     @ObservedObject private var sleepTimer = SleepTimer.shared
 
@@ -122,6 +125,8 @@ struct MinePage: View {
                             PlayingWaveSettingPage().anyView
                         }
                         .icon("waveform.circle.fill", backgroundColor: Color.purple)
+                        SettingPicker("本地歌曲加入歌单时", data: LocalSyncMode.allCases.map{ SettingPickerData($0.label, $0.rawValue) }, value: self.$localSyncMode)
+                            .icon("arrow.up.circle.fill", backgroundColor: Color.green)
                         SettingNavigationLink("缓存管理",tip: "歌曲、视频和图片缓存"){
                             CachePage().anyView
                         }.icon("internaldrive.fill", backgroundColor: Color.indigo)

@@ -34,6 +34,12 @@ struct MusicInfoPage: View {
     /// 显示拒绝的确认框
     @State private var showRejectAlert = false
 
+    /// 显示是否公开的选择
+    @State private var showVisibilityPicker = false
+
+    /// 显示从服务器删除的确认框
+    @State private var showDeleteUploadAlert = false
+
     /// 服务器配置和VIP状态:服务器不允许发送文件时不显示"发送歌曲文件",非VIP点击时提示
     @ObservedObject private var config = ServerConfig.shared
 
@@ -61,53 +67,82 @@ struct MusicInfoPage: View {
                     }
                     .padding(.horizontal)
                 }
-                SettingGroup{
-                    SettingButton(self.vm.isLike ? "取消喜欢" : "喜欢", action: self.vm.onLikeClick)
-                        .icon(self.vm.isLike ? "heart.slash.fill" : "heart.fill", backgroundColor: .like)
-                    SettingButton("收藏到歌单"){
-                        self.showFavoritePicker = true
-                    }
-                    .icon("plus", backgroundColor: .theme)
-                    if self.vm.favorite != nil{
-                        SettingButton("从「\(self.vm.favorite!.name)」删除"){
-                            self.showRemoveAlert = true
+                //没有登录时(只播放本地音乐)没有歌单
+                if SettingStore.isLogin{
+                    SettingGroup{
+                        SettingButton(self.vm.isLike ? "取消喜欢" : "喜欢", action: self.vm.onLikeClick)
+                            .icon(self.vm.isLike ? "heart.slash.fill" : "heart.fill", backgroundColor: .like)
+                        SettingButton("收藏到歌单"){
+                            self.showFavoritePicker = true
                         }
-                        .icon("trash.fill", backgroundColor: .red)
-                    }
-                    SettingButton("分享", action: self.vm.onShareClick)
-                        .icon("square.and.arrow.up", backgroundColor: .blue)
-                    SettingButton("离线缓存", tip: self.vm.downloadedText){
-                        self.showDownloadPicker = true
-                    }
-                    .icon("arrow.down.circle.fill", backgroundColor: .green)
-
-                    //下载完成之后可以通过隔空投送、其他App发送歌曲文件,服务器不允许发送时不显示,非VIP点击时提示需要VIP
-                    if self.config.allowSendFile && self.vm.sendFile != nil{
-                        SettingButton("发送歌曲文件", tip: self.config.isVipLimited ? "需要VIP" : "隔空投送等", action: self.vm.onSendFileClick)
-                            .icon("paperplane.fill", backgroundColor: .orange)
-                    }
-
-                    //已经下载的可以删除,不允许下载时也可以删除
-                    if !self.vm.downloads.isEmpty{
-                        SettingButton("删除离线缓存"){
-                            if self.vm.downloads.count == 1{
-                                self.showDeleteDownloadAlert = true
-                            } else {
-                                self.showDeleteDownloadPicker = true
+                        .icon("plus", backgroundColor: .theme)
+                        if self.vm.favorite != nil{
+                            SettingButton("从「\(self.vm.favorite!.name)」删除"){
+                                self.showRemoveAlert = true
                             }
+                            .icon("trash.fill", backgroundColor: .red)
                         }
-                        .icon("trash.circle.fill", backgroundColor: .red)
+                        if music.isLocal && self.vm.favorite != nil{
+                            SettingButton("同步到服务器", tip: LocalMusicStore.stateText(music), action: self.vm.onSyncClick)
+                                .icon("arrow.up.circle.fill", backgroundColor: .green)
+                        }
+
+                        //别人打不开不公开的歌曲,不能分享
+                        if !music.isLocal && music.isPublic != false && music.isUnavailable != true{
+                            SettingButton("分享", action: self.vm.onShareClick)
+                                .icon("square.and.arrow.up", backgroundColor: .blue)
+                        }
+                        if !music.isLocal && music.isUnavailable != true{
+                            SettingButton("离线缓存", tip: self.vm.downloadedText){
+                                self.showDownloadPicker = true
+                            }
+                            .icon("arrow.down.circle.fill", backgroundColor: .green)
+                        }
+
+                        //下载完成之后可以通过隔空投送、其他App发送歌曲文件,服务器不允许发送时不显示,非VIP点击时提示需要VIP
+                        if self.config.allowSendFile && self.vm.sendFile != nil{
+                            SettingButton("发送歌曲文件", tip: self.config.isVipLimited ? "需要VIP" : "隔空投送等", action: self.vm.onSendFileClick)
+                                .icon("paperplane.fill", backgroundColor: .orange)
+                        }
+
+                        //已经下载的可以删除,不允许下载时也可以删除
+                        if !self.vm.downloads.isEmpty{
+                            SettingButton("删除离线缓存"){
+                                if self.vm.downloads.count == 1{
+                                    self.showDeleteDownloadAlert = true
+                                } else {
+                                    self.showDeleteDownloadPicker = true
+                                }
+                            }
+                            .icon("trash.circle.fill", backgroundColor: .red)
+                        }
+                    }
+                }
+                if music.isMine == true{
+                    SettingGroup(footer: "改为仅自己可见之后,收藏了这首歌的其他人不能再播放"){
+                        SettingButton("谁可以听", tip: music.isPublic == false ? "仅自己可见" : "公开"){
+                            self.showVisibilityPicker = true
+                        }
+                        .icon("eye.fill", backgroundColor: .indigo)
+                        SettingButton("从服务器删除"){
+                            self.showDeleteUploadAlert = true
+                        }
+                        .icon("xmark.bin.fill", backgroundColor: .red)
                     }
                 }
                 SettingGroup{
                     SettingText(title: "歌手：" + music.artistText)
                     SettingText(title: "专辑：" + (music.album ?? "未知专辑"))
-                    SettingText(title: "最高音质：" + MusicModel.qualityText(music.maxBitRate))
-                    SettingText(title: "当前音质：" + MusicModel.qualityText(self.vm.displayFile?.bitRate) + (self.vm.displayTag.map{ "(" + $0 + ")" } ?? ""))
-                    SettingText(title: "文件大小：" + (self.vm.displayFile.map{ $0.size.fileSize } ?? "未知"))
+
+                    //本地歌曲没有音质信息
+                    if !music.isLocal{
+                        SettingText(title: "最高音质：" + MusicModel.qualityText(music.maxBitRate))
+                        SettingText(title: "当前音质：" + MusicModel.qualityText(self.vm.displayFile?.bitRate) + (self.vm.displayTag.map{ "(" + $0 + ")" } ?? ""))
+                        SettingText(title: "文件大小：" + (self.vm.displayFile.map{ $0.size.fileSize } ?? "未知"))
+                    }
                     SettingText(title: "时长：" + (music.duration.map{ $0.timeFormat } ?? "未知"))
                 }
-                if music.id != 0{
+                if music.id > 0{
                     SettingGroup{
 
                         //只有信任会员可以审核
@@ -187,6 +222,27 @@ struct MusicInfoPage: View {
             Button("取消", role: .cancel){}
         } message: {
             Text("拒绝之后所有人从曲库都搜索不到这首歌,已经在歌单里的不受影响")
+        }
+        .confirmationDialog("谁可以听", isPresented: self.$showVisibilityPicker, titleVisibility: .visible){
+            Button("仅自己可见"){
+                self.vm.onVisibilityClick(false)
+            }
+            Button("公开"){
+                self.vm.onVisibilityClick(true)
+            }
+            Button("取消", role: .cancel){}
+        } message: {
+            Text("公开之后服务器上的其他人也能搜索和播放,请确认你有权公开这首歌")
+        }
+        .alert("确定从服务器删除这首歌吗？", isPresented: self.$showDeleteUploadAlert){
+            Button("删除", role: .destructive){
+                self.vm.onDeleteUploadClick{
+                    self.dismiss()
+                }
+            }
+            Button("取消", role: .cancel){}
+        } message: {
+            Text("所有人的歌单里都会移除这首歌,不能恢复")
         }
         .onAppear{
 

@@ -377,9 +377,19 @@ final class PlayerManager: ObservableObject {
         self.updateArtwork(music)
         self.updateNowPlaying()
 
+        //上传人改成不公开的歌曲,即使有缓存也不能播放;歌单可能在播放之后更新过,以歌单里的为准
+        if self.isUnavailable(music){
+            self.onError("作者未公开该歌曲", direction: direction)
+            return
+        }
+
         //本地有合适的文件(已经下载的、设置的音质已经缓存的)直接播放,不需要联网,不检查网络
         if let local = MusicFileResolver.local(music, anyQuality: false){
             self.startPlay(music, url: local.url, startTime: startTime, isOnline: false)
+            return
+        }
+        if music.isLocal{
+            self.onError("本地文件不存在", direction: direction)
             return
         }
         self.checkOffline()
@@ -398,6 +408,11 @@ final class PlayerManager: ObservableObject {
             return
         }
         self.startPlay(music, source: source, startTime: startTime)
+    }
+
+    /// 歌曲是否被上传人改成了不公开
+    private func isUnavailable(_ music: MusicModel) -> Bool {
+        return MusicStore.latestState(music).isUnavailable == true
     }
 
     /// 切换歌曲前检查离线模式:网络类型变化之后退出离线模式,系统没有网络时进入离线模式
@@ -443,6 +458,12 @@ final class PlayerManager: ObservableObject {
         }
         let keys = FileSdkUtil.localMusicKeys()
         let isPlayable = { (music: MusicModel) -> Bool in
+            if self.isUnavailable(music){
+                return false
+            }
+            if music.isLocal{
+                return LocalMusicStore.fileUrl(music) != nil
+            }
             if music.id != 0{
                 return keys.musicIds.contains(music.id)
             }
@@ -591,6 +612,10 @@ final class PlayerManager: ObservableObject {
                 return
             }
             self.isLoading = false
+            if detail.isUnavailable == true{
+                self.onError("作者未公开该歌曲")
+                return
+            }
             if !detail.hasFile{
                 self.onError("歌曲还在处理中,请稍后再试")
                 return
@@ -681,16 +706,22 @@ final class PlayerManager: ObservableObject {
     }
 
     /// 播放失败时自动播放下一曲,整个列表都失败时停止
-    private func onError(_ msg: String) {
+    /// - Parameter direction: 往哪个方向找下一首,-1时播放上一曲(用户点了上一曲)
+    private func onError(_ msg: String, direction: Int = 1) {
         self.releasePlayer()
         self.errorCount += 1
         if self.errorCount >= self.playList.count{
             Toast.show(msg)
             return
         }
-        Toast.show(msg + ",自动播放下一曲")
-        self.index = self.nextIndex
-        self.load(startTime: 0)
+        if direction < 0{
+            Toast.show(msg + ",自动播放上一曲")
+            self.index = (self.index - 1 + self.playList.count) % self.playList.count
+        } else {
+            Toast.show(msg + ",自动播放下一曲")
+            self.index = self.nextIndex
+        }
+        self.load(startTime: 0, direction: direction)
     }
 
     /// 开始准备歌曲的后台任务,已经开始时不重复申请;系统给的时间用完时结束

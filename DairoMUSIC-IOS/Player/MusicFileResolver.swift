@@ -33,6 +33,9 @@ enum MusicFileResolver {
     /// 本地可以直接播放的文件,不需要联网
     /// - Parameter anyQuality: 设置的音质没有缓存时,是否使用已经缓存的其他音质(离线时)
     static func local(_ music: MusicModel, anyQuality: Bool) -> LocalMusicFile? {
+        if music.isLocal{
+            return LocalMusicStore.fileUrl(music).map{ LocalMusicFile(url: $0, file: nil, isDownloaded: true) }
+        }
         if music.id == 0{
             return MusicFileResolver.collectCached(music)
         }

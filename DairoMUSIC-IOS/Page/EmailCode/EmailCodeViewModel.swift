@@ -139,7 +139,7 @@ class EmailCodeViewModel: ObservableObject {
                 UserApi.register(email: email, pwd: pwd, code: code)
             }, success: {
                 Toast.show("注册成功")
-                DiscoverPage().relaunch()
+                HomePage().relaunch()
             })
         case .resetPwd:
             let domain = self.domain
