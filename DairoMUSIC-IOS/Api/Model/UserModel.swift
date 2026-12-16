@@ -23,6 +23,9 @@ struct UserModel: Codable {
 
     /// VIP状态
     var vip: VipModel
+
+    /// 播放次数,旧版服务器没有这个字段
+    var playCount: Int64?
 }
 
 struct VipModel: Codable, Hashable {

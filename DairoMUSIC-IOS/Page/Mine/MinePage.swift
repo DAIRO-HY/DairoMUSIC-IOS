@@ -196,6 +196,15 @@ struct MinePage: View {
         return "将在" + SleepTimeCustomPage.format(endDate) + "停止播放"
     }
 
+    /// 服务器地址,后面加上播放次数(旧版服务器没有播放次数,0次时也不显示)
+    private var serverText: String {
+        let domain = self.vm.account?.domain ?? ""
+        guard let count = self.vm.user?.playCount, count > 0 else{
+            return domain
+        }
+        return domain + " · 已播放" + count.formatted() + "次"
+    }
+
     /// 顶部头像部分视图
     private var topLogoView: some View {
         HStack {
@@ -217,7 +226,7 @@ struct MinePage: View {
                             .overlay(RoundedRectangle(cornerRadius: 3).stroke(Color.secondary, lineWidth: 0.5))
                     }
                 }
-                Text(self.vm.account?.domain ?? "")
+                Text(self.serverText)
                     .font(.footnote)
                     .foregroundColor(.secondary)
             }
