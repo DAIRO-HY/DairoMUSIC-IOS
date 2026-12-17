@@ -49,8 +49,8 @@ enum MusicDownloadUtil {
         let playable = Set(music.playableFiles.map{ $0.id })
         return files.map{
             let vipOnly = !playable.contains($0.id)
-            return DownloadQuality(label: MusicModel.qualityText($0.bitRate) + (vipOnly ? "(VIP)" : "") + "  " + $0.size.fileSize,
-                                   bitRate: $0.bitRate ?? 0, vipOnly: vipOnly)
+            return DownloadQuality(label: $0.qualityText + (vipOnly ? "(VIP)" : "") + "  " + $0.size.fileSize,
+                                   bitRate: $0.qualityRate, vipOnly: vipOnly)
         }
     }
 

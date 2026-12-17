@@ -51,7 +51,7 @@ struct MusicItemView: View {
                             .padding(.horizontal, 3)
                             .overlay(RoundedRectangle(cornerRadius: 3).stroke(Color.secondary, lineWidth: 0.5))
                     }
-                    if (self.music.maxBitRate ?? 0) >= SettingStore.BIT_RATE_LOSSLESS{
+                    if self.music.maxQualityFile?.isLossless == true{
                         Text("SQ").font(.caption2).foregroundColor(.theme)
                             .padding(.horizontal, 3)
                             .overlay(RoundedRectangle(cornerRadius: 3).stroke(Color.theme, lineWidth: 0.5))

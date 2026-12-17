@@ -51,7 +51,7 @@ enum MusicFileResolver {
         }
 
         //缓存的音质不低于设置的音质时直接播放缓存
-        if let cachedRate = cached.file?.bitRate, cachedRate >= (music.settingFile?.bitRate ?? 0){
+        if let cachedFile = cached.file, !MusicFileResolver.isLower(cachedFile, than: music.settingFile){
             return cached
         }
         return anyQuality ? cached : nil
@@ -66,7 +66,7 @@ enum MusicFileResolver {
         return (file, local.isDownloaded ? "已离线缓存" : "已缓存")
     }
 
-    /// 音质最好的文件,按比特率比较,文件信息里没有的(歌曲信息过期了)按文件大小比较
+    /// 音质最好的文件,按音质比较(无损最高),音质相同或者文件信息里没有的(歌曲信息过期了)按文件大小比较
     private static func best(_ music: MusicModel, _ list: [CacheInfo]) -> LocalMusicFile? {
         let candidates = list.compactMap{ info -> (info: CacheInfo, file: MusicFileModel?, path: String)? in
             guard let path = info.path else{
@@ -75,14 +75,27 @@ enum MusicFileResolver {
             return (info, FileSdkUtil.musicFileId(info.key).flatMap{ music.file(id: $0) }, path)
         }
         let best = candidates.max{ a, b in
-            let rateA = a.file?.bitRate ?? 0
-            let rateB = b.file?.bitRate ?? 0
-            return rateA != rateB ? rateA < rateB : (a.info.size ?? 0) < (b.info.size ?? 0)
+            let lower = MusicFileResolver.isLower(a.file, than: b.file)
+            if lower != MusicFileResolver.isLower(b.file, than: a.file){
+                return lower
+            }
+            return (a.info.size ?? 0) < (b.info.size ?? 0)
         }
         guard let best else{
             return nil
         }
         return LocalMusicFile(url: URL(fileURLWithPath: best.path), file: best.file, isDownloaded: best.info.mode == .save)
+    }
+
+    /// 音质是否比另一个文件低,没有文件信息(歌曲信息过期了)的算最低
+    static func isLower(_ file: MusicFileModel?, than other: MusicFileModel?) -> Bool {
+        guard let other else{
+            return false
+        }
+        guard let file else{
+            return true
+        }
+        return file.isLowerQuality(than: other)
     }
 
     /// 采集平台的歌曲已经缓存好的文件

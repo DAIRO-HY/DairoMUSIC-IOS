@@ -46,27 +46,28 @@ extension MusicModel {
         return !(self.files ?? []).isEmpty
     }
 
-    /// 最高音质,还没有采集完成时为nil
-    var maxBitRate: Int? {
-        return self.files?.compactMap{ $0.bitRate }.max()
+    /// 音质最高的文件,还没有采集完成时为nil
+    var maxQualityFile: MusicFileModel? {
+        return self.files?.max{ $0.isLowerQuality(than: $1) }
     }
 
     /// 可以在线播放、下载的文件,按音质从低到高排序
     /// 只从有播放地址的文件里选;非VIP只能用最低音质(标准音质),歌单等本地缓存的歌曲信息可能是VIP到期之前获取的,这里也要限制
     var playableFiles: [MusicFileModel] {
-        let files = (self.files ?? []).filter{ $0.url != nil }.sorted{ ($0.bitRate ?? 0) < ($1.bitRate ?? 0) }
+        let files = (self.files ?? []).filter{ $0.url != nil }.sorted{ $0.isLowerQuality(than: $1) }
         return ServerConfig.shared.isVipLimited ? Array(files.prefix(1)) : files
     }
 
     /// 下载选项里列出的文件:有播放地址的,和非VIP时只有VIP才能下载的(显示VIP标记),按音质从低到高排序
     var downloadFiles: [MusicFileModel] {
-        return (self.files ?? []).filter{ $0.url != nil || $0.vipOnly == true }.sorted{ ($0.bitRate ?? 0) < ($1.bitRate ?? 0) }
+        return (self.files ?? []).filter{ $0.url != nil || $0.vipOnly == true }.sorted{ $0.isLowerQuality(than: $1) }
     }
 
     /// 按目标音质选择歌曲文件:不超过目标音质的最高音质,所有文件都超过时选最低音质
+    /// 无损文件按BIT_RATE_LOSSLESS比较,目标是无损时选无损文件,目标是其他音质时不会选到无损文件
     func file(bitRate target: Int) -> MusicFileModel? {
         let files = self.playableFiles
-        return files.last{ ($0.bitRate ?? 0) <= target } ?? files.first
+        return files.last{ $0.qualityRate <= target } ?? files.first
     }
 
     /// 按设置的播放音质选择的歌曲文件
@@ -86,14 +87,38 @@ extension MusicModel {
         }
         return "\(self.collect?.platform ?? "")-\(self.collect?.extra ?? "")"
     }
+}
 
-    /// 获取音质的文字说明
-    static func qualityText(_ bitRate: Int?) -> String {
-        guard let bitRate, bitRate > 0 else{
-            return "未知"
+extension MusicFileModel {
+
+    /// 无损格式,m4a可能是ALAC也可能是AAC,服务器没有编码信息,不算无损
+    private static let LOSSLESS_FORMATS: Set<String> = ["flac", "wav", "ape"]
+
+    /// 是否无损,按格式判断(服务器存的是真实比特率,无损文件的比特率不固定)
+    var isLossless: Bool {
+        return MusicFileModel.LOSSLESS_FORMATS.contains(self.format.lowercased())
+    }
+
+    /// 比较音质用的比特率:无损文件为BIT_RATE_LOSSLESS,其他为比特率
+    var qualityRate: Int {
+        return self.isLossless ? SettingStore.BIT_RATE_LOSSLESS : (self.bitRate ?? 0)
+    }
+
+    /// 音质是否比另一个文件低,比较音质相同时(都是无损)按比特率比较
+    func isLowerQuality(than other: MusicFileModel) -> Bool {
+        if self.qualityRate != other.qualityRate{
+            return self.qualityRate < other.qualityRate
         }
-        if bitRate >= SettingStore.BIT_RATE_LOSSLESS{
+        return (self.bitRate ?? 0) < (other.bitRate ?? 0)
+    }
+
+    /// 音质的文字说明
+    var qualityText: String {
+        if self.isLossless{
             return "无损"
+        }
+        guard let bitRate = self.bitRate, bitRate > 0 else{
+            return "未知"
         }
         if bitRate >= 320{
             return "超高品质(\(bitRate)K)"

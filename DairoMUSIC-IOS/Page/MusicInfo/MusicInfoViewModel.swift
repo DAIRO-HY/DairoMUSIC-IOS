@@ -148,7 +148,7 @@ class MusicInfoViewModel: ObservableObject {
         let file = FileSdkUtil.musicFileId(info.key).flatMap{ self.music.file(id: $0) }
         let size = (info.size.map{ Int64($0) } ?? file?.size)?.fileSize ?? ""
         let state = info.state == .finish ? "" : "(离线缓存中)"
-        return MusicModel.qualityText(file?.bitRate) + "  " + size + state
+        return (file?.qualityText ?? "未知") + "  " + size + state
     }
 
     /// 更新"我喜欢"状态
@@ -202,7 +202,7 @@ class MusicInfoViewModel: ObservableObject {
         let files = self.downloads.filter{ $0.state == .finish && $0.path != nil }.map{ info in
             (info: info, file: FileSdkUtil.musicFileId(info.key).flatMap{ self.music.file(id: $0) })
         }
-        return files.max{ ($0.file?.bitRate ?? 0) < ($1.file?.bitRate ?? 0) }
+        return files.max{ MusicFileResolver.isLower($0.file, than: $1.file) }
     }
 
     /// 通过隔空投送、其他App发送下载的歌曲文件,VIP功能生效时只有VIP才能发送

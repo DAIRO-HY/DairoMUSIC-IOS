@@ -412,7 +412,7 @@ struct FileSource {
         guard let url = file.url, !url.isEmpty else{
             return nil
         }
-        let displayName = "\(music.nameText) - \(music.artistText) [\(MusicModel.qualityText(file.bitRate))].\(file.format)"
+        let displayName = "\(music.nameText) - \(music.artistText) [\(file.qualityText)].\(file.format)"
         return FileSource(url: url, options: Options(group: FileSdkUtil.GROUP_MUSIC, namespace: SettingStore.serverId,
                                                      cacheKey: FileSdkUtil.musicKeyPrefix(music.id) + "\(file.id)", name: displayName,
                                                      md5: file.md5, thumb: music.logo),
