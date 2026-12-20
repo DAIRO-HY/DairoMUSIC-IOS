@@ -57,6 +57,9 @@ final class PlayerManager: ObservableObject {
     /// 当前歌曲是否已经准备好开始播放,开始播放之后的失败不算断网
     private var isStarted = false
 
+    /// 是否正在给新歌曲接频谱的处理节点,接好之后才开始播放
+    private var isPreparing = false
+
     /// 在线播放途中网络中断时等待缓冲的检查,恢复播放或者切换歌曲时取消
     private var stallTask: Task<Void, Never>?
 
@@ -184,6 +187,11 @@ final class PlayerManager: ObservableObject {
 
     /// 继续播放,还没有加载歌曲时从上次的位置开始播放
     func play() {
+
+        //接好处理节点之后会自动开始播放
+        if self.isPreparing{
+            return
+        }
         if let player = self.player, player.currentItem != nil{
             AudioSessionUtil.exclusive()
             player.play()
@@ -195,8 +203,8 @@ final class PlayerManager: ObservableObject {
     /// 暂停
     func pause() {
 
-        //歌曲还在采集、获取详情时取消,避免准备好之后自动播放,之后点播放时重新加载
-        if self.player == nil{
+        //歌曲还在采集、获取详情、接处理节点时取消,避免准备好之后自动播放,之后点播放时重新加载
+        if self.player == nil || self.isPreparing{
             self.releasePlayer()
         }
         self.player?.pause()
@@ -508,23 +516,33 @@ final class PlayerManager: ObservableObject {
     }
 
     /// 开始播放指定地址的歌曲
+    /// 先给歌曲接好播放页环形波形用的频谱处理节点再开始播放,播放途中再接偶尔会没有声音;准备期间算正在播放(加载中)
     /// - Parameter isOnline: 是否在线播放,在线播放开始之前超时或者失败时进入离线模式
     private func startPlay(_ music: MusicModel, url: URL, startTime: Double, isOnline: Bool) {
         let item = AVPlayerItem(url: url)
-
-        //播放页的环形波形用的实时频谱
-        AudioSpectrum.shared.attach(to: item)
         let player = AVPlayer(playerItem: item)
         self.player = player
-        self.observe(player, item, isOnline: isOnline, startTime: startTime)
+        self.isPreparing = true
+        self.isPlaying = true
+        self.isLoading = true
         self.setupRemoteCommands()
-        if startTime > 0{
-            player.seek(to: CMTime(seconds: startTime, preferredTimescale: 600))
-        }
         AudioSessionUtil.exclusive()
-        player.play()
         MusicStore.addRecent(music)
         self.savePlayingInfo()
+        Task{ @MainActor [weak self] in
+            await AudioSpectrum.shared.attach(to: item)
+
+            //准备期间切换了歌曲、暂停了、超时了
+            guard let self, self.player === player, self.isPreparing else{
+                return
+            }
+            self.isPreparing = false
+            self.observe(player, item, isOnline: isOnline, startTime: startTime)
+            if startTime > 0{
+                player.seek(to: CMTime(seconds: startTime, preferredTimescale: 600)){ _ in }
+            }
+            player.play()
+        }
         if isOnline{
             self.startTimeoutTask = Task{ @MainActor [weak self] in
                 try? await Task.sleep(nanoseconds: PlayerManager.START_TIMEOUT_SECONDS * 1_000_000_000)
@@ -746,6 +764,7 @@ final class PlayerManager: ObservableObject {
     /// 释放当前歌曲的播放器
     private func releasePlayer() {
         self.isStarted = false
+        self.isPreparing = false
         self.stallTask?.cancel()
         self.stallTask = nil
         self.startTimeoutTask?.cancel()
