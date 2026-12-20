@@ -108,27 +108,22 @@ struct SearchPage: View {
     /// 搜索结果
     @ViewBuilder
     private var resultView: some View {
-        Section("曲库"){
-            if self.vm.musicList.isEmpty{
-                Text("曲库里没有找到").foregroundColor(.secondary)
-            }
-            self.musicRows(self.vm.musicList)
-        }
-
-        //服务器没有开启采集时返回空列表,有结果时才显示采集平台,没有开启采集的服务器上看不到采集相关的文字
-        if self.vm.isCollectSearching{
-            Section{
+        Section{
+            if self.vm.isSearching{
                 HStack{
                     ProgressView()
-                    Text("正在搜索更多结果").foregroundColor(.secondary).padding(.leading, 6)
+                    Text("正在搜索…").foregroundColor(.secondary).padding(.leading, 6)
                 }
+            } else if self.vm.musicList.isEmpty{
+                Text("没有找到").foregroundColor(.secondary)
             }
-        } else if !self.vm.collectList.isEmpty{
-            Section{
-                self.musicRows(self.vm.collectList)
-            } header: {
-                Text("采集平台")
-            } footer: {
+            self.musicRows(self.vm.musicList)
+        } header: {
+            Text("搜索结果")
+        } footer: {
+
+            //没有开启采集的服务器上看不到采集相关的文字
+            if self.vm.hasCollect{
                 Text("采集平台的歌曲加入歌单之后会自动保存到曲库").font(.footnote).foregroundColor(.secondary)
             }
         }

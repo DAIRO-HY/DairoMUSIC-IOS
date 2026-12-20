@@ -20,7 +20,6 @@ enum ApiConst {
     static let VIP_REDEEM = "/api/vip/redeem"
 
     static let MUSIC_SEARCH = "/api/music/search"
-    static let MUSIC_SEARCH_COLLECT = "/api/music/search_collect"
     static let MUSIC_DETAIL = "/api/music/detail"
     static let MUSIC_LRC = "/api/music/lrc"
     static let MUSIC_VIDEO = "/api/music/video"

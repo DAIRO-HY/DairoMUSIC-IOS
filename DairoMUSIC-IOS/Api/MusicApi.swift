@@ -5,11 +5,6 @@ enum MusicApi {
         return ApiHttp<[MusicModel]>(ApiConst.MUSIC_SEARCH,method: "GET",parameter: ["key":key])
     }
 
-    /// 从采集平台搜索,结果的id为0
-    static func searchCollect(key: String) -> ApiHttp<[MusicModel]>{
-        return ApiHttp<[MusicModel]>(ApiConst.MUSIC_SEARCH_COLLECT,method: "GET",parameter: ["key":key])
-    }
-
     /// 歌曲详情
     static func detail(id: Int64) -> ApiHttp<MusicModel>{
         return ApiHttp<MusicModel>(ApiConst.MUSIC_DETAIL,method: "GET",parameter: ["id":id])

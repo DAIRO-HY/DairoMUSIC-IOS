@@ -19,14 +19,11 @@ class SearchViewModel: ObservableObject {
     /// 搜索关键词
     @Published var key = ""
 
-    /// 曲库的搜索结果
+    /// 搜索结果,服务器把曲库和采集平台(id为0)的结果合并返回
     @Published var musicList = [MusicModel]()
 
-    /// 采集平台的搜索结果
-    @Published var collectList = [MusicModel]()
-
-    /// 是否正在搜索采集平台
-    @Published var isCollectSearching = false
+    /// 是否正在搜索,服务器要等采集平台搜完才返回,最多10秒左右
+    @Published var isSearching = false
 
     /// 是否已经搜索过,没有搜索时显示搜索历史
     @Published var isSearched = false
@@ -35,35 +32,35 @@ class SearchViewModel: ObservableObject {
     @Published var history = [String]()
 
     /// 上一次的请求,重新搜索时取消
-    private var requests = [ApiHttpBase]()
+    private var request: ApiHttpBase?
 
     init() {
         self.history = SettingStore.accountObjectName(SearchViewModel.KEY_HISTORY).flatMap{ LocalObjectUtil.read([String].self, $0) } ?? []
     }
 
-    /// 搜索,曲库和采集平台同时搜索,曲库的结果先显示
+    /// 搜索,不显示等待框,等待期间可以返回、修改关键词重新搜索
     func search(){
         let key = self.key.trim()
         if key.isEmpty{
             return
         }
         self.addHistory(key)
-        self.requests.forEach{ $0.cancel() }
+
+        //取消的请求不会回调,旧请求的结果不会覆盖新的
+        self.request?.cancel()
         self.isSearched = true
         self.musicList = []
-        self.collectList = []
-        self.isCollectSearching = true
-        let musicRequest = MusicApi.search(key: key).send{
+        self.isSearching = true
+        self.request = MusicApi.search(key: key).hide().finish{
+            self.isSearching = false
+        }.send{
             self.musicList = $0
         }
-        let collectRequest = MusicApi.searchCollect(key: key).hide().fail{ _ in
-        }.error{ _ in
-        }.finish{
-            self.isCollectSearching = false
-        }.send{
-            self.collectList = $0
-        }
-        self.requests = [musicRequest, collectRequest]
+    }
+
+    /// 结果里是否有采集平台的歌曲
+    var hasCollect: Bool {
+        return self.musicList.contains{ $0.id == 0 }
     }
 
     /// 点击搜索历史
